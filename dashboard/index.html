@@ -144,24 +144,26 @@
           <p>Only active ads appear in site placements.</p>
           <button id="make-ad-toggle" type="button" class="dashboard-action">Make an Ad</button>
           <p class="ads-embed-instructions">
-            To show active Millinet Ads on your website, add this script before
-            <code>&lt;/body&gt;</code> on each page that has a <code>&lt;main&gt;</code> area:
+            To show active Millinet Ads on your website, add this script above your
+            <code>&lt;/head&gt;</code> on each page that has a <code>&lt;main&gt;</code> area:
           </p>
           <pre class="ads-embed-snippet"><code id="ads-embed-code">Loading embed code...</code></pre>
           <p id="ad-form-message" class="dashboard-message" role="status" aria-live="polite"></p>
 
           <form id="ad-form" class="dashboard-form" hidden>
-            <h3>Create an ad</h3>
-            <label for="ad-banner">Banner image — 1280 × 120 (required, PNG/JPEG/WebP, up to 10 MB)</label>
+            <h3 id="ad-form-title">Create an ad</h3>
+            <p id="ad-image-guidance">Banner image is required. Other formats are optional.</p>
+            <div id="ad-current-images" class="ad-current-images" hidden aria-label="Current ad images"></div>
+            <label id="ad-banner-label" for="ad-banner">Banner image — 1280 × 120 (required, PNG/JPEG/WebP, up to 10 MB)</label>
             <input id="ad-banner" name="banner" type="file" accept="image/png,image/jpeg,image/webp" required>
 
-            <label for="ad-sidebar">Sidebar image — 120 × 700 (optional)</label>
+            <label id="ad-sidebar-label" for="ad-sidebar">Sidebar image — 120 × 700 (optional)</label>
             <input id="ad-sidebar" name="sidebar" type="file" accept="image/png,image/jpeg,image/webp">
 
-            <label for="ad-square">Square image — 800 × 800 (optional)</label>
+            <label id="ad-square-label" for="ad-square">Square image — 800 × 800 (optional)</label>
             <input id="ad-square" name="square" type="file" accept="image/png,image/jpeg,image/webp">
 
-            <label for="ad-wide">Wide image — 1280 × 400 (optional)</label>
+            <label id="ad-wide-label" for="ad-wide">Wide image — 1280 × 400 (optional)</label>
             <input id="ad-wide" name="wide" type="file" accept="image/png,image/jpeg,image/webp">
 
             <label for="ad-target">Destination</label>
@@ -169,7 +171,7 @@
 
             <p id="ad-form-error" class="dashboard-error" role="alert" aria-live="polite"></p>
             <div class="ad-form-actions">
-              <button type="submit" class="dashboard-action">Submit Ad</button>
+              <button id="ad-submit" type="submit" class="dashboard-action">Submit Ad</button>
               <button id="ad-cancel" type="button" class="dashboard-action">Cancel</button>
             </div>
           </form>

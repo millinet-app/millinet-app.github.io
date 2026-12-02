@@ -174,7 +174,50 @@ if (dashboardPage) {
   const tabs = Array.from(dashboardPage.querySelectorAll("[role='tab']"));
   const panels = Array.from(dashboardPage.querySelectorAll("[role='tabpanel']"));
   const businessMessage = document.getElementById("business-action-message");
+  const adForm = document.getElementById("ad-form");
   let currentUserId = "";
+  let editingAd = null;
+
+  const setAdFormMode = (ad = null) => {
+    editingAd = ad;
+    adForm.reset();
+    document.getElementById("ad-form-error").textContent = "";
+    document.getElementById("ad-form-message").textContent = "";
+    document.getElementById("ad-form-title").textContent = ad ? "Edit ad" : "Create an ad";
+    document.getElementById("ad-submit").textContent = ad ? "Save changes" : "Submit Ad";
+    document.getElementById("ad-target").value = ad ? ad.target : "";
+    document.getElementById("ad-banner").required = !ad;
+    document.getElementById("ad-image-guidance").textContent = ad
+      ? "Choose replacement images as needed; leave a file field blank to keep its current image. Changes to published ads take effect immediately."
+      : "Banner image is required. Other formats are optional.";
+
+    const imageSpecs = [
+      { name: "Banner", path: "banner_path", labelId: "ad-banner-label", dimensions: "1280 × 120", required: !ad },
+      { name: "Sidebar", path: "sidebar_path", labelId: "ad-sidebar-label", dimensions: "120 × 700", required: false },
+      { name: "Square", path: "square_path", labelId: "ad-square-label", dimensions: "800 × 800", required: false },
+      { name: "Wide", path: "wide_path", labelId: "ad-wide-label", dimensions: "1280 × 400", required: false },
+    ];
+    const currentImages = document.getElementById("ad-current-images");
+    currentImages.replaceChildren();
+    imageSpecs.forEach((spec) => {
+      const label = document.getElementById(spec.labelId);
+      label.textContent = ad
+        ? `${spec.name} image — ${spec.dimensions} (replacement optional, PNG/JPEG/WebP, up to 10 MB)`
+        : `${spec.name} image — ${spec.dimensions} (${spec.required ? "required" : "optional"}, PNG/JPEG/WebP, up to 10 MB)`;
+      const path = ad && ad[spec.path];
+      if (!path) return;
+
+      const figure = document.createElement("figure");
+      const image = document.createElement("img");
+      const caption = document.createElement("figcaption");
+      image.src = supabaseClient.storage.from("millinet-ad-assets").getPublicUrl(path).data.publicUrl;
+      image.alt = `Current ${spec.name.toLowerCase()} ad image`;
+      caption.textContent = `Current ${spec.name.toLowerCase()} image`;
+      figure.append(image, caption);
+      currentImages.append(figure);
+    });
+    currentImages.hidden = currentImages.childElementCount === 0;
+  };
 
   const activateTab = (selectedTab) => {
     tabs.forEach((tab) => {
@@ -213,6 +256,11 @@ if (dashboardPage) {
         try {
           const responseBody = await error.context.clone().json();
           if (
+            responseBody.error === "Unsupported authentication action."
+            && body.action === "ad-edit"
+          ) {
+            message = "Ad editing needs the updated username-auth function. Deploy the latest function, then try again.";
+          } else if (
             responseBody.error === "Unsupported authentication action."
             && ["shop-purchase", "nameplate-equip"].includes(body.action)
           ) {
@@ -458,6 +506,7 @@ if (dashboardPage) {
       const target = document.createElement("span");
       const status = document.createElement("span");
       const actions = document.createElement("div");
+      const editButton = document.createElement("button");
       const deleteButton = document.createElement("button");
       const clickSummary = document.createElement("div");
       const clicksPerDay = document.createElement("span");
@@ -512,6 +561,16 @@ if (dashboardPage) {
       });
       clickSummary.append(clicksPerDay, tokensPerDay, historyToggle);
 
+      editButton.type = "button";
+      editButton.className = "dashboard-action";
+      editButton.textContent = "Edit";
+      editButton.addEventListener("click", () => {
+        setAdFormMode(ad);
+        adForm.hidden = false;
+        activateTab(document.getElementById("tab-advertising"));
+        document.getElementById("ad-target").focus();
+      });
+
       deleteButton.type = "button";
       deleteButton.className = "dashboard-action delete-ad-action";
       deleteButton.textContent = "Delete";
@@ -558,7 +617,7 @@ if (dashboardPage) {
         actions.append(publishButton);
       }
 
-      actions.append(status, deleteButton);
+      actions.append(editButton, status, deleteButton);
       item.append(target, actions, clickSummary, history);
       adList.append(item);
     });
@@ -794,29 +853,35 @@ if (dashboardPage) {
   });
 
   document.getElementById("make-ad-toggle").addEventListener("click", () => {
-    const form = document.getElementById("ad-form");
-    form.hidden = !form.hidden;
-    if (!form.hidden) document.getElementById("ad-banner").focus();
+    const showCreateForm = adForm.hidden || editingAd;
+    if (showCreateForm) {
+      setAdFormMode();
+      adForm.hidden = false;
+      document.getElementById("ad-banner").focus();
+    } else {
+      adForm.hidden = true;
+      setAdFormMode();
+    }
   });
 
   document.getElementById("ad-cancel").addEventListener("click", () => {
-    const form = document.getElementById("ad-form");
-    form.reset();
-    form.hidden = true;
+    adForm.hidden = true;
+    setAdFormMode();
     document.getElementById("ad-form-error").textContent = "";
     document.getElementById("ad-form-message").textContent = "";
   });
 
-  document.getElementById("ad-form").addEventListener("submit", async (event) => {
+  adForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
-    const submitButton = form.querySelector("button[type='submit']");
+    const submitButton = document.getElementById("ad-submit");
     const errorElement = document.getElementById("ad-form-error");
     const messageElement = document.getElementById("ad-form-message");
     const formData = new FormData(form);
+    const adBeingEdited = editingAd;
     const target = String(formData.get("target") || "").trim();
     const imageSpecs = [
-      { field: "banner", name: "banner", width: 1280, height: 120, required: true },
+      { field: "banner", name: "banner", width: 1280, height: 120, required: !adBeingEdited },
       { field: "sidebar", name: "sidebar", width: 120, height: 700 },
       { field: "square", name: "square", width: 800, height: 800 },
       { field: "wide", name: "wide", width: 1280, height: 400 },
@@ -831,7 +896,7 @@ if (dashboardPage) {
     errorElement.textContent = "";
     messageElement.textContent = "";
     if (!supabaseClient || !currentUserId) {
-      errorElement.textContent = "Sign in before creating an ad.";
+      errorElement.textContent = "Sign in before creating or editing an ad.";
       return;
     }
     if (!target || target.length > 2048) {
@@ -873,7 +938,14 @@ if (dashboardPage) {
     }
 
     const uploadedPaths = [];
-    const assetPaths = {};
+    const assetPaths = adBeingEdited
+      ? {
+        banner: adBeingEdited.banner_path,
+        sidebar: adBeingEdited.sidebar_path || null,
+        square: adBeingEdited.square_path || null,
+        wide: adBeingEdited.wide_path || null,
+      }
+      : {};
     submitButton.disabled = true;
     for (const image of images) {
       const path = `${currentUserId}/${crypto.randomUUID()}-${image.name}.${image.extension}`;
@@ -903,21 +975,25 @@ if (dashboardPage) {
       assetPaths[image.name] = path;
     }
 
-    const result = await callDashboardAction({
-      action: "ad-create",
+    const requestBody = {
+      action: adBeingEdited ? "ad-edit" : "ad-create",
       target,
       banner_path: assetPaths.banner,
       sidebar_path: assetPaths.sidebar || null,
       square_path: assetPaths.square || null,
       wide_path: assetPaths.wide || null,
-    }, errorElement);
+    };
+    if (adBeingEdited) requestBody.ad_id = adBeingEdited.id;
+    const result = await callDashboardAction(requestBody, errorElement);
 
     if (!result) {
-      const { error: cleanupError } = await supabaseClient.storage
-        .from("millinet-ad-assets")
-        .remove(uploadedPaths);
-      if (cleanupError) {
-        errorElement.textContent += " Uploaded ad images could not be removed.";
+      if (uploadedPaths.length) {
+        const { error: cleanupError } = await supabaseClient.storage
+          .from("millinet-ad-assets")
+          .remove(uploadedPaths);
+        if (cleanupError) {
+          errorElement.textContent += " Uploaded ad images could not be removed.";
+        }
       }
       submitButton.disabled = false;
       return;
@@ -925,14 +1001,19 @@ if (dashboardPage) {
 
     form.reset();
     form.hidden = true;
+    setAdFormMode();
     await loadDashboard();
-    const trackingUrl = new URL("/ad-click.html", window.location.origin);
-    trackingUrl.searchParams.set("ad_id", result.ad.id);
-    messageElement.textContent = "Ad saved as a draft. Use this link as the ad's click destination: ";
-    const trackingLink = document.createElement("a");
-    trackingLink.href = trackingUrl.href;
-    trackingLink.textContent = trackingUrl.href;
-    messageElement.append(trackingLink);
+    if (adBeingEdited) {
+      messageElement.textContent = result.cleanup_warning || "Ad updated.";
+    } else {
+      const trackingUrl = new URL("/ad-click.html", window.location.origin);
+      trackingUrl.searchParams.set("ad_id", result.ad.id);
+      messageElement.textContent = "Ad saved as a draft. Use this link as the ad's click destination: ";
+      const trackingLink = document.createElement("a");
+      trackingLink.href = trackingUrl.href;
+      trackingLink.textContent = trackingUrl.href;
+      messageElement.append(trackingLink);
+    }
     submitButton.disabled = false;
   });
 
