@@ -1,0 +1,193 @@
+<html>
+  <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@635&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="icon" type="icon/png" href="/assets/images/logo.png">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/assets/js/index.js" defer></script>
+    <script src="/assets/js/ads.js" defer></script>
+    <title>Dashboard - Millinet</title>
+  </head>
+  <body>
+    <header>
+      <a href="/" class="a-hide"><img src="/assets/images/logo.png" width="80" alt="Millinet logo">    <span>Millinet</span></a>
+      <span id="header-buttons">
+        <p>Loading buttons...</p>
+      </span>
+    </header>
+    <main>
+      <section id="dashboard-page" class="dashboard" aria-labelledby="dashboard-title">
+        <h1 id="dashboard-title" class="title-2">Dashboard</h1>
+        <nav class="dashboard-tabs" role="tablist" aria-label="Dashboard sections">
+          <button id="tab-home" class="dashboard-tab" type="button" role="tab" aria-selected="true" aria-controls="panel-home" tabindex="0">Home</button>
+          <button id="tab-profile" class="dashboard-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-profile" tabindex="-1">Profile</button>
+          <button id="tab-shop" class="dashboard-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-shop" tabindex="-1">Shop</button>
+          <button id="tab-business" class="dashboard-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-business" tabindex="-1">Business</button>
+          <button id="tab-advertising" class="dashboard-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-advertising" tabindex="-1">Advertising</button>
+        </nav>
+
+        <p id="dashboard-error" class="dashboard-error" role="alert" aria-live="polite"></p>
+
+        <section id="panel-home" class="dashboard-panel" role="tabpanel" aria-labelledby="tab-home" tabindex="0">
+          <h2 id="dashboard-welcome">Welcome</h2>
+          <div class="dashboard-card token-card">
+            <h3 class="millitoken-balance">
+              <span class="visually-hidden">Current balance:</span>
+              <img class="millitoken-icon" src="/assets/images/millitoken.png" alt="" aria-hidden="true">
+              <output id="millitokens-balance" aria-live="polite">Loading...</output>
+            </h3>
+            <span>Your current balance</span>
+          </div>
+        </section>
+
+        <section id="panel-profile" class="dashboard-panel" role="tabpanel" aria-labelledby="tab-profile" tabindex="0" hidden>
+          <h2>Profile</h2>
+          <div class="dashboard-card">
+            <p><strong>Display name:</strong> <span id="profile-display-name" class="display-name-occurrence">Loading...</span></p>
+            <p><strong>Username:</strong> <span id="profile-username">Loading...</span></p>
+          </div>
+          <div class="dashboard-card profile-customize-card">
+            <h3>Customize</h3>
+            <button id="profile-customize-toggle" type="button" class="dashboard-action" aria-expanded="false" aria-controls="profile-customize-panel">Customize</button>
+            <section id="profile-customize-panel" hidden aria-label="Profile customization">
+              <button id="profile-nameplate-toggle" type="button" class="dashboard-action" aria-expanded="false" aria-controls="profile-nameplate-panel">Nameplate</button>
+              <div id="profile-nameplate-panel" class="nameplate-customization" hidden>
+                <h4>Nameplate</h4>
+                <p>Choose an owned nameplate to display behind your name.</p>
+                <div class="nameplate-preview">
+                  <span id="nameplate-preview-name" class="display-name-occurrence">Your display name</span>
+                </div>
+                <button id="nameplate-paper-button" type="button" class="dashboard-action" aria-pressed="false">Paper</button>
+                <p id="nameplate-error" class="dashboard-error" role="alert" aria-live="polite"></p>
+                <p id="nameplate-message" class="dashboard-message" role="status" aria-live="polite"></p>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section id="panel-shop" class="dashboard-panel" role="tabpanel" aria-labelledby="tab-shop" tabindex="0" hidden>
+          <h2>Shop</h2>
+          <div class="dashboard-card shop-item">
+            <div>
+              <h3>Nameplate - Paper</h3>
+              <p>A white paper-textured background for your display name.</p>
+              <p class="shop-price">
+                <strong>Price:</strong>
+                <span class="millitoken-amount">
+                  <img class="millitoken-icon" src="/assets/images/millitoken.png" alt="" aria-hidden="true">
+                  <span>300</span>
+                  <span class="visually-hidden"> tokens</span>
+                </span>
+              </p>
+            </div>
+            <button id="buy-nameplate-paper" type="button" class="dashboard-action">Buy</button>
+            <p id="shop-error" class="dashboard-error" role="alert" aria-live="polite"></p>
+            <p id="shop-message" class="dashboard-message" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+
+        <section id="panel-business" class="dashboard-panel" role="tabpanel" aria-labelledby="tab-business" tabindex="0" hidden>
+          <h2>Business</h2>
+          <h3>Verified domains</h3>
+          <ul id="verified-domain-list" class="dashboard-list">
+            <li>Loading domains...</li>
+          </ul>
+          <button id="verify-domain-toggle" type="button" class="dashboard-action">Verify Domain</button>
+          <button id="create-business-toggle" type="button" class="dashboard-action" hidden>Create Business</button>
+
+          <form id="verify-domain-form" class="dashboard-form" hidden>
+            <label for="domain-input">Website domain</label>
+            <input id="domain-input" name="domain" type="text" placeholder="example.com" autocomplete="url" required>
+            <p>Use a domain you control. Verification requires HTTPS.</p>
+            <button type="submit" class="dashboard-action">Start verification</button>
+          </form>
+
+          <p id="business-action-message" class="dashboard-message" role="status" aria-live="polite"></p>
+
+          <section aria-labelledby="pending-domain-title">
+            <h3 id="pending-domain-title">Pending verification</h3>
+            <ul id="pending-domain-list" class="dashboard-list">
+              <li>No pending domains.</li>
+            </ul>
+          </section>
+
+          <form id="business-form" class="dashboard-form" hidden>
+            <h3>Create a business</h3>
+            <label for="business-name">Business name</label>
+            <input id="business-name" name="name" type="text" maxlength="60" required>
+
+            <label for="business-domain">Verified domain</label>
+            <select id="business-domain" name="domain_id" required></select>
+
+            <label for="business-icon-url">Icon image URL (optional)</label>
+            <input id="business-icon-url" name="icon_url" type="url" placeholder="https://example.com/icon.png">
+
+            <label for="business-icon-file">Or upload an icon (PNG, JPEG, or WebP; up to 2 MB)</label>
+            <input id="business-icon-file" name="icon_file" type="file" accept="image/png,image/jpeg,image/webp">
+
+            <p id="business-form-error" class="dashboard-error" role="alert" aria-live="polite"></p>
+            <button type="submit" class="dashboard-action">Create Business</button>
+          </form>
+
+          <section aria-labelledby="business-list-title">
+            <h3 id="business-list-title">Your businesses</h3>
+            <ul id="business-list" class="dashboard-list">
+              <li>Loading businesses...</li>
+            </ul>
+          </section>
+        </section>
+
+        <section id="panel-advertising" class="dashboard-panel" role="tabpanel" aria-labelledby="tab-advertising" tabindex="0" hidden>
+          <h2>Advertising</h2>
+          <p>Only active ads appear in site placements.</p>
+          <button id="make-ad-toggle" type="button" class="dashboard-action">Make an Ad</button>
+          <p class="ads-embed-instructions">
+            To show active Millinet Ads on your website, add this script before
+            <code>&lt;/body&gt;</code> on each page that has a <code>&lt;main&gt;</code> area:
+          </p>
+          <pre class="ads-embed-snippet"><code id="ads-embed-code">Loading embed code...</code></pre>
+          <p id="ad-form-message" class="dashboard-message" role="status" aria-live="polite"></p>
+
+          <form id="ad-form" class="dashboard-form" hidden>
+            <h3>Create an ad</h3>
+            <label for="ad-banner">Banner image — 1280 × 120 (required, PNG/JPEG/WebP, up to 10 MB)</label>
+            <input id="ad-banner" name="banner" type="file" accept="image/png,image/jpeg,image/webp" required>
+
+            <label for="ad-sidebar">Sidebar image — 120 × 700 (optional)</label>
+            <input id="ad-sidebar" name="sidebar" type="file" accept="image/png,image/jpeg,image/webp">
+
+            <label for="ad-square">Square image — 800 × 800 (optional)</label>
+            <input id="ad-square" name="square" type="file" accept="image/png,image/jpeg,image/webp">
+
+            <label for="ad-wide">Wide image — 1280 × 400 (optional)</label>
+            <input id="ad-wide" name="wide" type="file" accept="image/png,image/jpeg,image/webp">
+
+            <label for="ad-target">Destination</label>
+            <input id="ad-target" name="target" type="text" maxlength="2048" placeholder="Type a url or the name of your business" required>
+
+            <p id="ad-form-error" class="dashboard-error" role="alert" aria-live="polite"></p>
+            <div class="ad-form-actions">
+              <button type="submit" class="dashboard-action">Submit Ad</button>
+              <button id="ad-cancel" type="button" class="dashboard-action">Cancel</button>
+            </div>
+          </form>
+
+          <section aria-labelledby="your-ads-title">
+            <h3 id="your-ads-title">Your ads</h3>
+            <p id="ad-action-error" class="dashboard-error" role="alert" aria-live="polite"></p>
+            <p id="ad-action-message" class="dashboard-message" role="status" aria-live="polite"></p>
+            <ul id="ad-list" class="dashboard-list">
+              <li>Loading ads...</li>
+            </ul>
+          </section>
+        </section>
+      </section>
+    </main>
+    <footer>
+      <p>Copyright &copy; 2022-2026 MPO. All rights reserved.</p>
+      <button onclick="window.location.href='https://github.com/millinet-app/'">Github</button><button onclick="window.location.href='https://realmpo.github.io'">MPO</button> | <button onclick="window.location.href='https://firesb.github.io'">Fire Spelling Bee</button>
+    </footer>
+  </body>
+</html>

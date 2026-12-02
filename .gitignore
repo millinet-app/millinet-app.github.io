@@ -1,0 +1,6 @@
+/@template.html
+/supabase/
+/node_modules/
+/.git/
+/package-lock.json
+/package.json

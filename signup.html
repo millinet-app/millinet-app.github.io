@@ -1,0 +1,45 @@
+<html>
+  <head>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@635&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="icon" type="icon/png" href="/assets/images/logo.png">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/assets/js/index.js" defer></script>
+    <script src="/assets/js/ads.js" defer></script>
+    <title>Sign Up - Millinet</title>
+  </head>
+  <body>
+    <header>
+      <a href="/" class="a-hide"><img src="/assets/images/logo.png" width="80" alt="Millinet logo">    <span>Millinet</span></a>
+      <span id="header-buttons">
+        <p>Loading buttons...</p>
+      </span>
+    </header>
+    <main>
+      <section class="login-card" aria-labelledby="signup-title">
+        <h1 id="signup-title" class="title-2">Sign Up</h1>
+        <p class="login-copy">Create your Millinet account.</p>
+        <form id="signup-form">
+          <label for="display-name">Display name</label>
+          <input id="display-name" name="display_name" type="text" autocomplete="nickname" maxlength="40" required>
+
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_-]+" required>
+
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+
+          <p id="signup-error" class="login-error" role="alert" aria-live="polite"></p>
+          <button type="submit" class="login-submit"><span class="title-3">Sign Up</span></button>
+        </form>
+        <p class="signup-copy">Already have an account? <a href="/login.html" class="a-hide">Log in</a></p>
+      </section>
+    </main>
+    <footer>
+      <p>Copyright &copy; 2022-2026 MPO. All rights reserved.</p>
+      <button onclick="window.location.href='https://github.com/millinet-app/'">Github</button><button onclick="window.location.href='https://realmpo.github.io'">MPO</button> | <button onclick="window.location.href='https://firesb.github.io'">Fire Spelling Bee</button>
+    </footer>
+  </body>
+</html>
