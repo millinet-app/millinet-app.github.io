@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="icon" type="image/png" href="/assets/images/logo.png">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/assets/js/millinet.js" defer></script>
+    <title>Millinet sign in</title>
+  </head>
+  <body>
+    <header>
+      <a href="/" class="a-hide">
+        <img src="/assets/images/logo.png" width="80" alt="Millinet logo">
+        <span>Millinet</span>
+      </a>
+    </header>
+    <main>
+      <section id="millinet-auth-page" class="login-card millinet-auth-card" aria-labelledby="auth-title">
+        <h1 id="auth-title" class="title-2">Sign in with Millinet</h1>
+        <p id="auth-error" class="login-error" role="alert" aria-live="polite"></p>
+
+        <section id="auth-request" hidden aria-labelledby="auth-business-name">
+          <p class="login-copy">Continue to sign in to:</p>
+          <h2 id="auth-business-name"></h2>
+          <p id="auth-business-domain" class="auth-business-domain"></p>
+          <p>This website will receive your Millinet account ID, username, and display name. Your password and Millinet session stay private.</p>
+        </section>
+
+        <form id="auth-login-form" hidden>
+          <label for="auth-username">Millinet username</label>
+          <input id="auth-username" name="username" type="text" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9_\x2D]+" required>
+
+          <label for="auth-password">Password</label>
+          <input id="auth-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+
+          <button id="auth-login-submit" type="submit" class="login-submit"><span class="title-3">Sign in to Millinet</span></button>
+          <p class="signup-copy">New to Millinet? <a href="/signup.html" target="_blank" rel="noopener" class="a-hide">Create an account in another tab</a>, then sign in here.</p>
+        </form>
+
+        <section id="auth-consent" hidden aria-labelledby="auth-consent-title">
+          <h2 id="auth-consent-title">Allow this sign-in?</h2>
+          <p id="auth-signed-in-user"></p>
+          <div class="auth-actions">
+            <button id="auth-approve" type="button" class="login-submit"><span class="title-3">Continue</span></button>
+            <button id="auth-cancel" type="button" class="dashboard-action">Not now</button>
+          </div>
+        </section>
+        <p id="auth-status" class="dashboard-message" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+    <footer>
+      <p>Copyright &copy; 2022-2026 MPO. All rights reserved.</p>
+    </footer>
+  </body>
+</html>

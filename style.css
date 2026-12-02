@@ -105,6 +105,27 @@ header button {
   text-align: center;
 }
 
+.millinet-auth-card > section > p {
+  line-height: 1.5;
+}
+
+.auth-business-domain {
+  color: #63ebfd;
+  overflow-wrap: anywhere;
+}
+
+.auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.auth-actions .login-submit,
+.auth-actions .dashboard-action {
+  margin: 0;
+}
+
 .login-card form {
   display: grid;
   gap: 12px;
@@ -505,6 +526,17 @@ header button {
   padding: 6px 10px;
   border-radius: 8px;
   background-color: #16061d;
+}
+
+.business-auth-client {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.business-auth-client code {
+  overflow-wrap: anywhere;
 }
 
 .delete-ad-action {

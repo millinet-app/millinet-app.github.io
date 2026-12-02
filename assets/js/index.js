@@ -432,6 +432,26 @@ if (dashboardPage) {
       details.textContent = domain
         ? `${business.name} — ${domain.domain}`
         : business.name;
+      const authClient = document.createElement("span");
+      const authClientLabel = document.createElement("span");
+      const authClientId = document.createElement("code");
+      const copyAuthClientId = document.createElement("button");
+      authClient.className = "business-auth-client";
+      authClientLabel.textContent = "Millinet sign-in client ID: ";
+      authClientId.textContent = business.id;
+      copyAuthClientId.type = "button";
+      copyAuthClientId.className = "dashboard-action";
+      copyAuthClientId.textContent = "Copy client ID";
+      copyAuthClientId.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(business.id);
+          businessMessage.textContent = "Millinet sign-in client ID copied.";
+        } catch {
+          businessMessage.textContent =
+            "Copy failed. Select and copy the Millinet sign-in client ID.";
+        }
+      });
+      authClient.append(authClientLabel, authClientId, copyAuthClientId);
       const analyticsButton = document.createElement("button");
       const analytics = document.createElement("div");
       const totalVisits = document.createElement("p");
@@ -457,7 +477,7 @@ if (dashboardPage) {
         analyticsButton.setAttribute("aria-expanded", String(!analytics.hidden));
       });
 
-      item.append(details, analyticsButton, analytics);
+      item.append(details, authClient, analyticsButton, analytics);
       businessList.append(item);
     });
   };
