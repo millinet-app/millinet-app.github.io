@@ -102,6 +102,7 @@
 
   const showAuthError = (message) => {
     errorElement.textContent = message;
+    if (message) statusElement.textContent = "";
   };
 
   const invokeAuth = async (body) => {
@@ -135,24 +136,29 @@
     return new Promise((resolve, reject) => {
       const timeoutId = window.setTimeout(() => {
         window.removeEventListener("message", handleMessage);
-        reject(new Error("Could not connect to the requesting business website."));
-      }, 30000);
+        reject(new Error(`Could not connect. Start sign-in from https://${business.domain}.`));
+      }, 10000);
       const handleMessage = (event) => {
         if (
           event.source !== window.opener
-          || event.origin !== expectedOrigin
           || event.data?.type !== "millinet-auth-init"
-          || !noncePattern.test(event.data.nonce || "")
         ) {
           return;
         }
+        if (event.origin !== expectedOrigin) {
+          window.clearTimeout(timeoutId);
+          window.removeEventListener("message", handleMessage);
+          reject(new Error(`Sign-in must be started from the verified business website: ${expectedOrigin}.`));
+          return;
+        }
+        if (!noncePattern.test(event.data.nonce || "")) return;
         window.clearTimeout(timeoutId);
         window.removeEventListener("message", handleMessage);
         resolve({ origin: event.origin, nonce: event.data.nonce });
       };
 
       window.addEventListener("message", handleMessage);
-      window.opener.postMessage({ type: "millinet-auth-ready" }, expectedOrigin);
+      window.opener.postMessage({ type: "millinet-auth-ready" }, "*");
     });
   };
 

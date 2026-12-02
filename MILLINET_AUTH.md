@@ -33,6 +33,6 @@ Create an auth client using only your business ID and call `signIn()` from a use
 </script>
 ```
 
-The integration opens `https://millinet-app.github.io/auth/#BUSINESS_ID`, displays the official business name, and completes sign-in in the popup. Allow popups for your website. Only the verified business origin can receive the signed-in profile.
+The integration opens `https://millinet-app.github.io/auth/#BUSINESS_ID`, displays the official business name, and completes sign-in in the popup. Allow popups for your website. Start sign-in from the exact HTTPS origin registered and verified for the business; localhost and other origins are intentionally rejected. Only the verified business origin can receive the signed-in profile.
 
 Deploy the updated `username-auth` Edge Function to enable Millinet sign-in. No additional database migration is required.
