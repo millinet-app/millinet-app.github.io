@@ -37,8 +37,8 @@ const makeAdElement = (ad, formatName) => {
 
   const label = document.createElement("span");
   label.className = "millinet-ad-label";
-  label.style.cssText = "display:block;margin-bottom:6px;font-size:12px";
-  label.textContent = "Advertisement";
+  label.style.cssText = "display:block; margin-bottom:6px; font-size:18px; background-color:#f0f0f0; color:#555; padding:4px 8px; border-radius:6px";
+  label.innerHTML = "Advertisement from Millinet Ads <button style='background-color: #7f2da1; color: #63ebfd; border-radius: 20px; border: 3px solid #63ebfd;' onclick='window.open(\"https://millinet-app.github.io/\", \"_blank\")'>Learn more</button> <button style='background-color: #7f2da1; color: #63ebfd; border-radius: 20px; border: 3px solid #63ebfd;' onclick='window.open(\"https://millinet-app.github.io/login\", \"_blank\")'>Log in to Millinet</button>";
 
   const link = document.createElement("a");
   link.href = `https://millinet-app.github.io/ad-click.html?ad_id=${encodeURIComponent(ad.id)}`;
