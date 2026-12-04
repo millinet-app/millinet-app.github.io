@@ -13,6 +13,78 @@
   const randomNonce = () =>
     base64Url(window.crypto.getRandomValues(new Uint8Array(32)));
 
+  if (window.customElements && !window.customElements.get("millinet-badge")) {
+    class MillinetBadge extends HTMLElement {
+      connectedCallback() {
+        if (this.shadowRoot) return;
+
+        const username = this.textContent.trim().replace(/^@/, "");
+        const root = this.attachShadow({ mode: "open" });
+        const style = document.createElement("style");
+        const badge = document.createElement("span");
+
+        style.textContent = `
+          :host {
+            display: inline-flex;
+            vertical-align: middle;
+            font: 600 13px/1.2 system-ui, sans-serif;
+          }
+          .badge {
+            box-sizing: border-box;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 4px 10px 4px 5px;
+            border: 1px solid #63ebfd;
+            border-radius: 999px;
+            background: #1d3869;
+            color: #bcd6ee;
+            white-space: nowrap;
+          }
+          .logo {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            object-fit: cover;
+          }
+          .error {
+            border-color: #ff9da8;
+            color: #ffb8bf;
+          }
+        `;
+
+        if (!/^[A-Za-z0-9_\x2D]{3,24}$/.test(username)) {
+          badge.className = "badge error";
+          badge.textContent = "Invalid Millinet username";
+          root.append(style, badge);
+          this.setAttribute("role", "status");
+          this.setAttribute("aria-label", badge.textContent);
+          this.setAttribute("data-state", "error");
+          console.error("Millinet badge has an invalid username.");
+          return;
+        }
+
+        const logo = document.createElement("img");
+        const usernameLabel = document.createElement("span");
+        logo.className = "logo";
+        logo.src = `${authorizeOrigin}/assets/images/logo.png`;
+        logo.alt = "";
+        logo.setAttribute("aria-hidden", "true");
+        logo.width = 20;
+        logo.height = 20;
+        usernameLabel.textContent = `@${username}`;
+        badge.className = "badge";
+        badge.append(logo, usernameLabel);
+        root.append(style, badge);
+        this.setAttribute("role", "img");
+        this.setAttribute("aria-label", `Millinet user @${username}`);
+        this.setAttribute("data-state", "ready");
+      }
+    }
+
+    window.customElements.define("millinet-badge", MillinetBadge);
+  }
+
   const createAuthClient = ({ businessId } = {}) => {
     if (!uuidPattern.test(businessId || "")) {
       throw new Error("Provide your Millinet business ID.");
