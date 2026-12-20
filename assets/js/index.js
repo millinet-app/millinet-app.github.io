@@ -186,24 +186,23 @@ if (dashboardPage) {
     document.getElementById("ad-form-title").textContent = ad ? "Edit ad" : "Create an ad";
     document.getElementById("ad-submit").textContent = ad ? "Save changes" : "Submit Ad";
     document.getElementById("ad-target").value = ad ? ad.target : "";
-    document.getElementById("ad-banner").required = !ad;
     document.getElementById("ad-image-guidance").textContent = ad
-      ? "Choose replacement images as needed; leave a file field blank to keep its current image. Changes to published ads take effect immediately."
-      : "Banner image is required. Other formats are optional.";
+      ? "Keep an existing image or add at least one replacement. Each format accepts any dimensions with its exact aspect ratio. Changes to published ads take effect immediately."
+      : "Add at least one image. Each format accepts any dimensions with its exact aspect ratio.";
 
     const imageSpecs = [
-      { name: "Banner", path: "banner_path", labelId: "ad-banner-label", dimensions: "1280 × 120", required: !ad },
-      { name: "Sidebar", path: "sidebar_path", labelId: "ad-sidebar-label", dimensions: "120 × 700", required: false },
-      { name: "Square", path: "square_path", labelId: "ad-square-label", dimensions: "800 × 800", required: false },
-      { name: "Wide", path: "wide_path", labelId: "ad-wide-label", dimensions: "1280 × 400", required: false },
+      { name: "Banner", path: "banner_path", labelId: "ad-banner-label", ratio: "32:3" },
+      { name: "Sidebar", path: "sidebar_path", labelId: "ad-sidebar-label", ratio: "6:35" },
+      { name: "Square", path: "square_path", labelId: "ad-square-label", ratio: "1:1" },
+      { name: "Wide", path: "wide_path", labelId: "ad-wide-label", ratio: "16:5" },
     ];
     const currentImages = document.getElementById("ad-current-images");
     currentImages.replaceChildren();
     imageSpecs.forEach((spec) => {
       const label = document.getElementById(spec.labelId);
       label.textContent = ad
-        ? `${spec.name} image — ${spec.dimensions} (replacement optional, PNG/JPEG/WebP, up to 10 MB)`
-        : `${spec.name} image — ${spec.dimensions} (${spec.required ? "required" : "optional"}, PNG/JPEG/WebP, up to 10 MB)`;
+        ? `${spec.name} image — ${spec.ratio} aspect ratio (optional replacement, PNG/JPEG/WebP, up to 10 MB)`
+        : `${spec.name} image — ${spec.ratio} aspect ratio (optional, PNG/JPEG/WebP, up to 10 MB)`;
       const path = ad && ad[spec.path];
       if (!path) return;
 
@@ -262,6 +261,11 @@ if (dashboardPage) {
             message = "Ad editing needs the updated username-auth function. Deploy the latest function, then try again.";
           } else if (
             responseBody.error === "Unsupported authentication action."
+            && body.action === "app-create"
+          ) {
+            message = "Adding apps needs the updated username-auth function and millinet-apps migration. Apply the migration and deploy the latest function, then try again.";
+          } else if (
+            responseBody.error === "Unsupported authentication action."
             && ["shop-purchase", "nameplate-equip"].includes(body.action)
           ) {
             message = "The nameplate shop needs the updated username-auth function. Apply its migration and redeploy the function.";
@@ -283,6 +287,94 @@ if (dashboardPage) {
     }
     return data;
   };
+
+  const shellForm = document.getElementById("shell-form");
+  const shellCommand = document.getElementById("shell-command");
+  const shellOutput = document.getElementById("shell-output");
+  const appendShellLine = (text, className = "") => {
+    const line = document.createElement("p");
+    if (className) line.className = className;
+    line.textContent = text;
+    shellOutput.append(line);
+    shellOutput.scrollTop = shellOutput.scrollHeight;
+  };
+
+  shellForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const command = shellCommand.value.trim();
+    if (!command) return;
+
+    appendShellLine(`> ${command}`, "shell-command-output");
+    shellCommand.value = "";
+
+    if (/^help$/i.test(command)) {
+      appendShellLine("Available commands: help, clear, app start <app id>");
+      return;
+    }
+    if (/^clear$/i.test(command)) {
+      shellOutput.replaceChildren();
+      return;
+    }
+
+    const appCommand = command.match(/^app\s+start\s+(\S+)$/i);
+    if (!appCommand) {
+      appendShellLine("Unknown command. Type help to see available commands.", "shell-error");
+      return;
+    }
+
+    const appId = appCommand[1];
+    if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?){2}$/.test(appId)) {
+      appendShellLine("Enter a valid app ID in creator.name.type format.", "shell-error");
+      return;
+    }
+
+    const popup = window.open("about:blank", "_blank", "popup,width=1100,height=760");
+    if (!popup) {
+      appendShellLine("Allow popups for Millinet to start this app.", "shell-error");
+      return;
+    }
+    popup.opener = null;
+    appendShellLine(`Starting ${appId}…`, "shell-status");
+
+    try {
+      if (!supabaseClient) throw new Error("Supabase could not be loaded.");
+      const { data, error } = await supabaseClient.functions.invoke("username-auth", {
+        body: { action: "app-lookup", app_id: appId },
+      });
+      if (error) {
+        let message = error.message;
+        if (error.context instanceof Response) {
+          try {
+            const responseBody = await error.context.clone().json();
+            if (responseBody.error === "Unsupported authentication action.") {
+              message = "App launching needs the updated username-auth function and millinet-apps migration.";
+            } else if (responseBody.error) {
+              message = responseBody.error;
+            }
+          } catch {
+            // Keep the Functions client error when the response is not JSON.
+          }
+        }
+        throw new Error(message);
+      }
+      if (!data || data.error) {
+        throw new Error(data?.error || "Could not find this app.");
+      }
+
+      const appUrl = new URL(data.url);
+      if (appUrl.protocol !== "https:" || appUrl.username || appUrl.password) {
+        throw new Error("This app's registered URL is invalid.");
+      }
+      popup.location.replace(appUrl.href);
+      appendShellLine(`Started ${appId}.`);
+    } catch (error) {
+      popup.close();
+      appendShellLine(
+        error instanceof Error ? error.message : "Could not start this app.",
+        "shell-error",
+      );
+    }
+  });
 
   const renderShopData = (balance, inventory) => {
     const buyButton = document.getElementById("buy-nameplate-paper");
@@ -310,10 +402,11 @@ if (dashboardPage) {
     }
   };
 
-  const renderBusinessData = (domains, businesses) => {
+  const renderBusinessData = (domains, businesses, apps) => {
     const verifiedList = document.getElementById("verified-domain-list");
     const pendingList = document.getElementById("pending-domain-list");
     const businessList = document.getElementById("business-list");
+    const appList = document.getElementById("app-list");
     const createBusinessButton = document.getElementById("create-business-toggle");
     const businessForm = document.getElementById("business-form");
     const businessDomainSelect = document.getElementById("business-domain");
@@ -418,6 +511,27 @@ if (dashboardPage) {
       businessList.append(empty);
     }
 
+    appList.replaceChildren();
+    if (!apps.length) {
+      const empty = document.createElement("li");
+      empty.textContent = "No apps yet.";
+      appList.append(empty);
+    }
+
+    apps.forEach((app) => {
+      const item = document.createElement("li");
+      const appLink = document.createElement("a");
+      const appId = document.createElement("code");
+      const appUrl = new URL(app.url);
+      appLink.href = appUrl.href;
+      appLink.textContent = appUrl.href;
+      appLink.target = "_blank";
+      appLink.rel = "noopener noreferrer";
+      appId.textContent = app.app_id;
+      item.append(appId, appLink);
+      appList.append(item);
+    });
+
     businesses.forEach((business, index) => {
       const domain = domains.find((item) => item.id === business.domain_id);
       const item = document.createElement("li");
@@ -470,7 +584,7 @@ if (dashboardPage) {
       analytics.className = "business-analytics";
       analytics.hidden = true;
       totalVisits.textContent = `Total visits: ${formatCount(business.total_visits)}`;
-      adVisits.textContent = `MN ad visits: ${formatCount(business.mn_ads_visits)}`;
+      adVisits.textContent = `Millinet Ads visits: ${formatCount(business.mn_ads_visits)}`;
       analytics.append(totalVisits, adVisits);
       analyticsButton.addEventListener("click", () => {
         analytics.hidden = !analytics.hidden;
@@ -702,7 +816,7 @@ if (dashboardPage) {
     document.getElementById("profile-username").textContent = data.username;
     renderShopData(balance, data.inventory || []);
     renderNameplateData(displayName, nameplateStyle, data.inventory || []);
-    renderBusinessData(data.domains || [], data.businesses || []);
+    renderBusinessData(data.domains || [], data.businesses || [], data.apps || []);
     renderAdData(data.ads || []);
   };
 
@@ -777,6 +891,57 @@ if (dashboardPage) {
     const form = document.getElementById("business-form");
     form.hidden = !form.hidden;
     if (!form.hidden) document.getElementById("business-name").focus();
+  });
+
+  document.getElementById("add-app-toggle").addEventListener("click", () => {
+    const form = document.getElementById("app-form");
+    form.hidden = !form.hidden;
+    if (!form.hidden) document.getElementById("app-url").focus();
+  });
+
+  document.getElementById("app-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const errorElement = document.getElementById("app-form-error");
+    const submitButton = document.getElementById("app-submit");
+    errorElement.textContent = "";
+    submitButton.disabled = true;
+
+    const formData = new FormData(form);
+    const url = String(formData.get("url") || "").trim();
+    const appId = String(formData.get("app_id") || "").trim();
+    const idPattern = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?){2}$/;
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      errorElement.textContent = "Enter a valid app URL.";
+      submitButton.disabled = false;
+      return;
+    }
+    if (parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password) {
+      errorElement.textContent = "App URLs must use HTTPS and cannot include credentials.";
+      submitButton.disabled = false;
+      return;
+    }
+    if (!idPattern.test(appId)) {
+      errorElement.textContent = "Use the creator.name.type format, such as mpo.fight-stickmen.game.";
+      submitButton.disabled = false;
+      return;
+    }
+
+    const result = await callDashboardAction({
+      action: "app-create",
+      app_id: appId,
+      app_url: parsedUrl.href,
+    }, errorElement);
+    if (result) {
+      form.reset();
+      form.hidden = true;
+      document.getElementById("app-action-message").textContent = "App added.";
+      await loadDashboard();
+    }
+    submitButton.disabled = false;
   });
 
   document.getElementById("verify-domain-form").addEventListener("submit", async (event) => {
@@ -901,10 +1066,10 @@ if (dashboardPage) {
     const adBeingEdited = editingAd;
     const target = String(formData.get("target") || "").trim();
     const imageSpecs = [
-      { field: "banner", name: "banner", width: 1280, height: 120, required: !adBeingEdited },
-      { field: "sidebar", name: "sidebar", width: 120, height: 700 },
-      { field: "square", name: "square", width: 800, height: 800 },
-      { field: "wide", name: "wide", width: 1280, height: 400 },
+      { field: "banner", name: "banner", width: 32, height: 3 },
+      { field: "sidebar", name: "sidebar", width: 6, height: 35 },
+      { field: "square", name: "square", width: 1, height: 1 },
+      { field: "wide", name: "wide", width: 16, height: 5 },
     ];
     const allowedTypes = {
       "image/png": "png",
@@ -927,10 +1092,6 @@ if (dashboardPage) {
     for (const spec of imageSpecs) {
       const file = formData.get(spec.field);
       if (!file || !file.size) {
-        if (spec.required) {
-          errorElement.textContent = `${spec.name} image is required.`;
-          return;
-        }
         continue;
       }
 
@@ -946,15 +1107,23 @@ if (dashboardPage) {
         errorElement.textContent = `Could not read the ${spec.name} image.`;
         return;
       }
-      const dimensionsMatch = bitmap.width === spec.width && bitmap.height === spec.height;
+      const dimensionsMatch = bitmap.width * spec.height === bitmap.height * spec.width;
       bitmap.close();
       if (!dimensionsMatch) {
         errorElement.textContent =
-          `${spec.name} image must be exactly ${spec.width} × ${spec.height} pixels.`;
+          `${spec.name} image must have an exact ${spec.width}:${spec.height} aspect ratio.`;
         return;
       }
 
       images.push({ ...spec, file, extension: allowedTypes[file.type] });
+    }
+
+    const hasExistingImage = adBeingEdited
+      && [adBeingEdited.banner_path, adBeingEdited.sidebar_path, adBeingEdited.square_path, adBeingEdited.wide_path]
+        .some(Boolean);
+    if (!images.length && !hasExistingImage) {
+      errorElement.textContent = "Add at least one ad image.";
+      return;
     }
 
     const uploadedPaths = [];

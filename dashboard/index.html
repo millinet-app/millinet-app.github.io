@@ -26,6 +26,7 @@
           <button id="tab-shop" class="dashboard-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-shop" tabindex="-1">Shop</button>
           <button id="tab-business" class="dashboard-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-business" tabindex="-1">Business</button>
           <button id="tab-advertising" class="dashboard-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-advertising" tabindex="-1">Advertising</button>
+          <button id="tab-shell" class="dashboard-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-shell" tabindex="-1">Shell</button>
         </nav>
 
         <p id="dashboard-error" class="dashboard-error" role="alert" aria-live="polite"></p>
@@ -134,6 +135,25 @@
           <section aria-labelledby="business-list-title">
             <h3 id="business-list-title">Your businesses</h3>
             <p>Use the business ID as the only Millinet sign-in parameter: <code>https://millinet-app.github.io/auth/#BUSINESS_ID</code>. Add <a href="/MILLINET_AUTH.md">the integration script</a> to your website.</p>
+            <button id="add-app-toggle" type="button" class="dashboard-action">Add App</button>
+            <form id="app-form" class="dashboard-form" hidden>
+              <h3>Add an app</h3>
+              <label for="app-url">App URL</label>
+              <input id="app-url" name="url" type="url" maxlength="2048" placeholder="https://example.com" required>
+              <p>Use an HTTPS URL.</p>
+
+              <label for="app-id">App ID</label>
+              <input id="app-id" name="app_id" type="text" maxlength="191" pattern="[a-z0-9](?:[a-z0-9\x2D]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9\x2D]{0,61}[a-z0-9])?){2}" placeholder="mpo.fight-stickmen.game" aria-describedby="app-id-help" required>
+              <p id="app-id-help">Format: creator.name.type (for example, mpo.fight-stickmen.game).</p>
+
+              <p id="app-form-error" class="dashboard-error" role="alert" aria-live="polite"></p>
+              <button id="app-submit" type="submit" class="dashboard-action">Add App</button>
+            </form>
+            <p id="app-action-message" class="dashboard-message" role="status" aria-live="polite"></p>
+            <h4>Your apps</h4>
+            <ul id="app-list" class="dashboard-list">
+              <li>Loading apps...</li>
+            </ul>
             <ul id="business-list" class="dashboard-list">
               <li>Loading businesses...</li>
             </ul>
@@ -153,18 +173,18 @@
 
           <form id="ad-form" class="dashboard-form" hidden>
             <h3 id="ad-form-title">Create an ad</h3>
-            <p id="ad-image-guidance">Banner image is required. Other formats are optional.</p>
+            <p id="ad-image-guidance">Add at least one image. Each format accepts any dimensions with its exact aspect ratio. PNG/JPEG/WebP, up to 10 MB per image.</p>
             <div id="ad-current-images" class="ad-current-images" hidden aria-label="Current ad images"></div>
-            <label id="ad-banner-label" for="ad-banner">Banner image — 1280 × 120 (required, PNG/JPEG/WebP, up to 10 MB)</label>
-            <input id="ad-banner" name="banner" type="file" accept="image/png,image/jpeg,image/webp" required>
+            <label id="ad-banner-label" for="ad-banner">Banner image — 32:3 aspect ratio (optional)</label>
+            <input id="ad-banner" name="banner" type="file" accept="image/png,image/jpeg,image/webp">
 
-            <label id="ad-sidebar-label" for="ad-sidebar">Sidebar image — 120 × 700 (optional)</label>
+            <label id="ad-sidebar-label" for="ad-sidebar">Sidebar image — 6:35 aspect ratio (optional)</label>
             <input id="ad-sidebar" name="sidebar" type="file" accept="image/png,image/jpeg,image/webp">
 
-            <label id="ad-square-label" for="ad-square">Square image — 800 × 800 (optional)</label>
+            <label id="ad-square-label" for="ad-square">Square image — 1:1 aspect ratio (optional)</label>
             <input id="ad-square" name="square" type="file" accept="image/png,image/jpeg,image/webp">
 
-            <label id="ad-wide-label" for="ad-wide">Wide image — 1280 × 400 (optional)</label>
+            <label id="ad-wide-label" for="ad-wide">Wide image — 16:5 aspect ratio (optional)</label>
             <input id="ad-wide" name="wide" type="file" accept="image/png,image/jpeg,image/webp">
 
             <label for="ad-target">Destination</label>
@@ -185,6 +205,26 @@
               <li>Loading ads...</li>
             </ul>
           </section>
+        </section>
+
+        <section id="panel-shell" class="dashboard-panel" role="tabpanel" aria-labelledby="tab-shell" tabindex="0" hidden>
+          <h2>Shell</h2>
+          <p>Launch an app with <code>app start &lt;app id&gt;</code>. Example: <code>app start mpo.fight-stickmen.game</code></p>
+          <p>Only registered Millinet apps can be launched here.</p>
+          <div class="shell-terminal">
+            <div id="shell-output" class="shell-output" role="log" aria-live="polite" aria-label="Shell output">
+              <p>Millinet Shell ready. Type <code>help</code> to see available commands.</p>
+            </div>
+            <form id="shell-form" class="shell-form">
+              <label class="visually-hidden" for="shell-command">Command</label>
+              <div class="shell-command-row">
+                <span aria-hidden="true">&gt;</span>
+                <input id="shell-command" name="command" type="text" autocomplete="off" spellcheck="false" aria-describedby="shell-command-help" required>
+                <button type="submit" class="dashboard-action">Run</button>
+              </div>
+            </form>
+          </div>
+          <p id="shell-command-help">Commands: <code>help</code>, <code>clear</code>, <code>app start &lt;app id&gt;</code></p>
         </section>
       </section>
     </main>

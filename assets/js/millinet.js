@@ -51,6 +51,18 @@
             border-color: #ff9da8;
             color: #ffb8bf;
           }
+          .badge-link {
+            color: inherit;
+            border-radius: 999px;
+            text-decoration: none;
+          }
+          .badge-link:hover .badge {
+            filter: brightness(1.12);
+          }
+          .badge-link:focus-visible {
+            outline: 3px solid #63ebfd;
+            outline-offset: 3px;
+          }
         `;
 
         if (!/^[A-Za-z0-9_\x2D]{3,24}$/.test(username)) {
@@ -65,6 +77,7 @@
         }
 
         const logo = document.createElement("img");
+        const link = document.createElement("a");
         const usernameLabel = document.createElement("span");
         logo.className = "logo";
         logo.src = `${authorizeOrigin}/assets/images/logo.png`;
@@ -75,14 +88,160 @@
         usernameLabel.textContent = `@${username}`;
         badge.className = "badge";
         badge.append(logo, usernameLabel);
-        root.append(style, badge);
-        this.setAttribute("role", "img");
-        this.setAttribute("aria-label", `Millinet user @${username}`);
+        link.className = "badge-link";
+        link.href = `${authorizeOrigin}/profile/#${encodeURIComponent(username)}`;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.setAttribute("aria-label", `View Millinet profile for @${username} (opens in a new tab)`);
+        link.append(badge);
+        root.append(style, link);
         this.setAttribute("data-state", "ready");
       }
     }
 
     window.customElements.define("millinet-badge", MillinetBadge);
+  }
+
+  const publicProfilePage = document.getElementById("millinet-public-profile");
+  if (publicProfilePage) {
+    const status = document.getElementById("millinet-profile-status");
+    const details = document.getElementById("millinet-profile-details");
+    const displayName = document.getElementById("millinet-profile-name");
+    const usernameLabel = document.getElementById("millinet-profile-username");
+    const balanceLabel = document.getElementById("millinet-profile-balance");
+    const comparisonLabel = document.getElementById("millinet-profile-comparison");
+    let profileUsername = "";
+    let profileLookupStarted = false;
+    const loadProfile = async () => {
+      try {
+        profileUsername = decodeURIComponent(window.location.hash.slice(1)).replace(/^@/, "");
+      } catch {
+        throw new Error("This Millinet profile link is invalid.");
+      }
+      if (!/^[A-Za-z0-9_\x2D]{3,24}$/.test(profileUsername)) {
+        throw new Error("This Millinet profile link is invalid.");
+      }
+
+      document.title = `@${profileUsername} | Millinet Profile`;
+      profileLookupStarted = true;
+      let accessToken = publishableKey;
+      let sessionLookupFailed = false;
+      let viewerLoggedIn = false;
+      if (window.supabase) {
+        const client = window.supabase.createClient(projectUrl, publishableKey);
+        const { data: sessionData, error: sessionError } = await client.auth.getSession();
+        if (sessionError) {
+          sessionLookupFailed = true;
+          console.error("Could not check the Millinet profile viewer session", sessionError);
+        } else if (sessionData.session?.access_token) {
+          viewerLoggedIn = true;
+          accessToken = sessionData.session.access_token;
+        }
+      }
+
+      const response = await fetch(`${projectUrl}/functions/v1/username-auth`, {
+        method: "POST",
+        headers: {
+          apikey: publishableKey,
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ action: "public-profile", username: profileUsername }),
+      });
+      const result = await response.json();
+      if (result?.error === "Unsupported authentication action.") {
+        displayName.textContent = profileUsername;
+        usernameLabel.textContent = `@${profileUsername}`;
+        balanceLabel.textContent = "Unavailable";
+        comparisonLabel.hidden = true;
+        details.hidden = false;
+        status.textContent = "Millitoken details aren't available yet. Showing username only.";
+        status.dataset.state = "unavailable";
+        return;
+      }
+      if (response.status === 404) {
+        status.textContent = "This Millinet profile could not be found.";
+        status.dataset.state = "error";
+        return;
+      }
+      if (!response.ok || result?.error || !result?.profile) {
+        throw new Error(
+          result?.error || "Could not load this Millinet profile.",
+        );
+      }
+
+      displayName.textContent = result.profile.display_name;
+      displayName.classList.toggle(
+        "nameplate-paper",
+        result.profile.nameplate_style === "paper",
+      );
+      usernameLabel.textContent = `@${result.profile.username}`;
+      const balance = Number(result.profile.millitokens);
+      if (!Number.isFinite(balance)) {
+        throw new Error("This Millinet profile has an invalid balance.");
+      }
+      balanceLabel.textContent = new Intl.NumberFormat().format(balance);
+      if (result.profile.balance_difference !== null
+        && result.profile.balance_difference !== undefined) {
+        const difference = Number(result.profile.balance_difference);
+        if (!Number.isFinite(difference)) {
+          throw new Error("The balance comparison is unavailable.");
+        }
+        comparisonLabel.textContent = difference === 0
+          ? "You have the same number of Millitokens."
+          : `${new Intl.NumberFormat().format(Math.abs(difference))} ${
+            difference > 0 ? "more" : "fewer"
+          } Millitokens than you.`;
+        comparisonLabel.hidden = false;
+      } else if (viewerLoggedIn) {
+        comparisonLabel.textContent = "Your balance comparison is unavailable.";
+        comparisonLabel.hidden = false;
+      }
+      details.hidden = false;
+      if (sessionLookupFailed) {
+        status.textContent = "Profile loaded, but your balance comparison is unavailable.";
+        status.dataset.state = "unavailable";
+      } else {
+        status.hidden = true;
+      }
+    };
+
+    loadProfile().catch((error) => {
+      status.textContent = error instanceof Error
+        ? error.message
+        : "Could not load this Millinet profile.";
+      status.dataset.state = "error";
+      if (profileLookupStarted) {
+        displayName.textContent = profileUsername;
+        usernameLabel.textContent = `@${profileUsername}`;
+        balanceLabel.textContent = "Unavailable";
+        details.hidden = false;
+      }
+      console.error("Millinet public profile could not be loaded", error);
+    });
+  }
+
+  const homepageHostname = window.location.hostname.toLowerCase().replace(/\.$/, "");
+  if (
+    window.location.protocol === "https:"
+    && homepageHostname.includes(".")
+    && homepageHostname !== authorizeOrigin.replace(/^https:\/\//, "")
+  ) {
+    fetch(`${projectUrl}/functions/v1/username-auth`, {
+      method: "POST",
+      headers: {
+        apikey: publishableKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ action: "business-visit" }),
+    }).then(async (response) => {
+      const result = await response.json();
+      if (!response.ok || result?.error) {
+        throw new Error(result?.error || "Could not record this business visit.");
+      }
+    }).catch((error) => {
+      console.warn("Millinet business visit could not be recorded.", error);
+    });
   }
 
   const createAuthClient = ({ businessId } = {}) => {

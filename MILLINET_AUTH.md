@@ -44,6 +44,8 @@ Load the same integration script, then add a badge using the Millinet username:
 <millinet-badge>username</millinet-badge>
 ```
 
-The badge renders the provided username with Millinet branding. It is a visual element and does not authenticate users or verify that the username exists.
+The badge renders the provided username with Millinet branding. Clicking it opens that username's public Millinet profile in a new tab. The badge itself is visual and does not authenticate users.
 
-Deploy the updated `username-auth` Edge Function to enable Millinet sign-in. No additional database migration is required.
+The profile page loads the account's display name, username, and Millitoken balance, and reflects its Paper nameplate when equipped. If the viewer is signed in to Millinet, it also compares the profile's balance with the viewer's. Until the updated `username-auth` Edge Function is deployed, it shows the username only. Deploy the function to enable Millinet sign-in and full public profiles; no additional database migration is required.
+
+Loading `millinet.js` from a verified HTTPS business domain also increments that business's total visits once per script load. Apply `20261220123000_millinet_business_visit_tracking.sql` and deploy the updated `username-auth` function to enable visit tracking.

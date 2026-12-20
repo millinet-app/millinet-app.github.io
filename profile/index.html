@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <link rel="stylesheet" href="/style.css">
+    <link rel="icon" type="image/png" href="/assets/images/logo.png">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="/assets/js/millinet.js" defer></script>
+    <title>Millinet Profile</title>
+  </head>
+  <body>
+    <header>
+      <a href="/" class="a-hide">
+        <img src="/assets/images/logo.png" width="80" alt="Millinet logo">
+        <span>Millinet</span>
+      </a>
+    </header>
+    <main>
+      <section id="millinet-public-profile" class="login-card millinet-public-profile" aria-labelledby="millinet-profile-title">
+        <h1 id="millinet-profile-title" class="title-2">Millinet Profile</h1>
+        <p id="millinet-profile-status" role="status" aria-live="polite">Loading profile...</p>
+        <div id="millinet-profile-details" hidden>
+          <h2 id="millinet-profile-name" class="millinet-profile-name"></h2>
+          <p id="millinet-profile-username" class="millinet-profile-username"></p>
+          <p class="millinet-profile-balance"><strong>Millitokens:</strong> <span id="millinet-profile-balance"></span></p>
+          <p id="millinet-profile-comparison" class="millinet-profile-comparison" hidden></p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <p>Copyright &copy; 2022-2026 MPO. All rights reserved.</p>
+    </footer>
+  </body>
+</html>
